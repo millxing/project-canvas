@@ -21,14 +21,33 @@ test('Folder rename preserves order and updates active, archived, and trashed as
 test('Folder name collisions and cancelled renames preserve data',()=>{const c=setup();c.window.prompt=()=> 'Personal';c.renameFolder('Work');assert.equal(c.state.folders[0],'Work');c.window.prompt=()=>null;c.renameFolder('Work');assert.equal(c.project('a').folder,'Work');});
 test('Reordering folders changes only their order',()=>{const c=setup();c.reorderFolder('Ideas',0);assert.deepEqual([...c.state.folders],['Ideas','Work','Personal']);assert.equal(c.project('a').folder,'Work');c.reorderFolder('Ideas',2);assert.deepEqual([...c.state.folders],['Work','Personal','Ideas']);});
 
+test('Grid reordering stays in its section and preserves free canvas geometry in a backup',()=>{
+ const c=setup();
+ c.editorSource=()=>null;
+ for(const name of ['gridCards','moveOrder','reorderGridCard'])vm.runInContext(fn(name),c);
+ const a=Object.assign(c.project('a'),{z:1});
+ const hot={...a,id:'hot',hot:true,z:2};
+ const next={...a,id:'next',z:3};
+ c.state.projects.push(hot,next);
+
+ c.moveOrder(a,1);
+ const ids=projects=>Array.from(c.gridCards(projects),project=>project.id);
+ assert.deepEqual(ids(c.filtered()),['hot','next','a']);
+ assert.deepEqual([a.x,a.y,a.z,next.z],[120,80,1,3]);
+ c.moveOrder(a,1);
+ c.moveOrder(hot,-1);
+ const backup=c.validate(JSON.parse(JSON.stringify({...c.state,version:1})));
+ assert.deepEqual(ids(backup.projects.filter(project=>project.onCanvas)),['hot','next','a']);
+});
+
 test('New project cards keep the same dimensions after tidying, inside and outside the hot zone',()=>{
  const c=setup();
- Object.assign(c,{zoom:1,crypto:require('node:crypto').webcrypto,openEditor(){},document:{createRange:()=>({selectNodeContents(){}})}});
+ Object.assign(c,{grid:false,zoom:1,crypto:require('node:crypto').webcrypto,openEditor(){},document:{createRange:()=>({selectNodeContents(){}})}});
  c.window.getSelection=()=>({removeAllRanges(){},addRange(){}});
  c.$=()=>({value:'',clientWidth:1200,scrollTo(){},focus(){}});
  c.state.hotZone={x:40,y:20,w:0,h:0};
  vm.runInContext(source.slice(source.indexOf('const GRID='),source.indexOf('function hotCards(')),c);
- for(const name of ['hotCards','zoneRect','nextZ','createProject','tidy'])vm.runInContext(fn(name),c);
+ for(const name of ['hotCards','zoneRect','nextZ','createProject','canvasOrder','tidy'])vm.runInContext(fn(name),c);
  for(const hot of [false,true]){
   c.createProject();
   const p=c.state.projects.at(-1);p.hot=hot;
@@ -37,4 +56,23 @@ test('New project cards keep the same dimensions after tidying, inside and outsi
   assert.deepEqual([p.width,p.height],before,'Tidy must not resize a new card');
   assert.deepEqual(before,[300,240]);
  }
+});
+
+test('Tidying reads rows from the canvas and applies the visible order from grid view',()=>{
+ const c=setup();
+ Object.assign(c,{grid:false,zoom:1,$:()=>({clientWidth:1200})});
+ c.state.hotZone={x:40,y:20,w:0,h:0};
+ const front=Object.assign(c.project('a'),{x:40,y:240,z:9,gridOrder:2});
+ const right={...front,id:'right',x:360,y:220,z:1,gridOrder:0};
+ const below={...front,id:'below',x:20,y:480,z:2,gridOrder:1};
+ c.state.projects.push(right,below);
+ vm.runInContext(source.slice(source.indexOf('const GRID='),source.indexOf('function hotCards(')),c);
+ for(const name of ['hotCards','zoneRect','gridCards','canvasOrder','tidy'])vm.runInContext(fn(name),c);
+
+ c.tidy();
+ assert.deepEqual([front.x,right.x,below.x],[40,360,680]);
+ assert.deepEqual([front.z,right.z,below.z],[9,1,2]);
+ c.grid=true;
+ c.tidy();
+ assert.deepEqual([right.x,below.x,front.x],[40,360,680]);
 });

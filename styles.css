@@ -26,7 +26,8 @@
 .canvas-footer .zoom-controls{margin-left:auto}
 .card-head{position:relative}
 .project-card:not(.minimized) .card-head:after{content:"";position:absolute;left:17px;right:17px;bottom:-4px;border-bottom:1px dotted #30313b30;pointer-events:none}
-.grid-mode .project-card .card-head:after{display:none}
+.grid-mode .grid-card-dragging{pointer-events:none;opacity:.65;z-index:1000001!important}
+.grid-mode .grid-drop-target{outline:2px solid var(--accent);outline-offset:3px}
 
 .hot-zone{position:absolute;background:#f5a62318;border:2px dashed #e0a24a99;border-radius:14px;pointer-events:none}
 .hot-zone:has(.hot-grip:hover){background:#f5a62326}

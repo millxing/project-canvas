@@ -331,7 +331,7 @@ function validate(raw){
  return {version:1,folders,editorWidth:Number.isFinite(raw.editorWidth)?Math.max(320,Math.min(900,raw.editorWidth)):410,hotHeight:Number.isFinite(raw.hotHeight)?Math.max(0,raw.hotHeight):0,hotWidth:Number.isFinite(raw.hotWidth)?Math.max(0,raw.hotWidth):0,gridSnapped:!!raw.gridSnapped,hotZone:raw.hotZone&&Number.isFinite(raw.hotZone.x)&&Number.isFinite(raw.hotZone.y)?{x:Math.max(0,Math.min(20000,raw.hotZone.x)),y:Math.max(0,Math.min(20000,raw.hotZone.y)),w:Number.isFinite(raw.hotZone.w)?Math.max(0,Math.min(20000,raw.hotZone.w)):0,h:Number.isFinite(raw.hotZone.h)?Math.max(0,Math.min(20000,raw.hotZone.h)):0}:null,background:backgrounds.some(b=>b.value===raw.background)?raw.background:backgrounds[0].value,projects:raw.projects.map((p,i)=>{
   if(!p||typeof p.title!=='string'||typeof p.id!=='string'||seen.has(p.id))throw new Error('This backup contains invalid or duplicate projects.');seen.add(p.id);
   const number=(v,f,min,max)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):f;
-  return {id:p.id,title:p.title.slice(0,500),subtitle:String(p.subtitle||'').slice(0,4000),html:sanitize(p.html||''),folder:folders.includes(p.folder)?p.folder:'',color:colors.some(c=>c.value===p.color)?p.color:colors[0].value,icon:icons[p.icon]?p.icon:'book',onCanvas:!!p.onCanvas,hot:!!p.hot,archived:!!p.archived,deletedAt:Number.isFinite(p.deletedAt)&&p.deletedAt>0?p.deletedAt:null,minimized:!!p.minimized,x:number(p.x,38,0,20000),y:number(p.y,8,0,20000),width:number(p.width,278,220,1000),height:number(p.height,228,160,1500),z:number(p.z,i+1,0,1000000),created:number(p.created,Date.now(),0,9999999999999),updated:number(p.updated,Date.now(),0,9999999999999)};
+  return {id:p.id,title:p.title.slice(0,500),subtitle:String(p.subtitle||'').slice(0,4000),html:sanitize(p.html||''),folder:folders.includes(p.folder)?p.folder:'',color:colors.some(c=>c.value===p.color)?p.color:colors[0].value,icon:icons[p.icon]?p.icon:'book',onCanvas:!!p.onCanvas,hot:!!p.hot,archived:!!p.archived,deletedAt:Number.isFinite(p.deletedAt)&&p.deletedAt>0?p.deletedAt:null,minimized:!!p.minimized,x:number(p.x,38,0,20000),y:number(p.y,8,0,20000),width:number(p.width,278,220,1000),height:number(p.height,228,160,1500),z:number(p.z,i+1,0,1000000),gridOrder:number(p.gridOrder,null,0,5000),created:number(p.created,Date.now(),0,9999999999999),updated:number(p.updated,Date.now(),0,9999999999999)};
  })};
 }
 async function boot(){
@@ -450,7 +450,7 @@ function renderCanvas(){
  $('#empty-trash').hidden=view!=='trash';$('#empty-trash').disabled=!state.projects.some(p=>p.deletedAt);
  $('#tidy').disabled=!canvasView;$('#layout-toggle').hidden=!canvasView;$('.zoom-controls').style.visibility=canvasView&&!grid?'visible':'hidden';
  $('#canvas-hint').hidden=canvasView&&!grid;
- $('#canvas-hint').textContent=canvasView?(grid?'Use a card’s menu to change its order.':''):'Open a project to read, edit, or bring it to the canvas.';
+ $('#canvas-hint').textContent=canvasView?'Drag a card by its top edge to reorder it.':'Open a project to read, edit, or bring it to the canvas.';
  $('#layout-toggle').innerHTML=icon(grid?'canvas':'grid');$('#layout-toggle').title=grid?'Switch to free canvas':'Switch to grid layout';$('#layout-toggle').setAttribute('aria-label',$('#layout-toggle').title);
  $('#empty-state').hidden=list.length>0 || (canvasView&&!query);
  if(!list.length){$('#empty-state').innerHTML=`${icon(view==='trash'?'trash':view==='archive'?'archive':'book')}<h2>${query?'No projects found':view==='trash'?'Trash is empty':view==='archive'?'Nothing archived yet':'A little space for something new.'}</h2><p>${query?'Try another title, folder, or word from your notes.':view==='trash'?'Deleted projects appear here. Restore them whenever you need them.':view==='archive'?'Archive a project from its menu when you’re finished for now.':'Create a project or bring one back from All projects.'}</p>${query||view==='archive'||view==='trash'?'':'<button class="primary" id="empty-create">New project</button>'}`;if($('#empty-create'))$('#empty-create').onclick=createProject;}
@@ -459,7 +459,7 @@ function renderCanvas(){
   const showZone=!grid&&!query,zr=showZone?zoneRect():{x:0,y:0,w:0,h:0};
   canvas.style.width=grid?'100%':Math.max(1040,zr.x+zr.w+45,...list.map(p=>p.x+p.width+45))+'px';
   canvas.style.height=grid?'auto':Math.max(650,zr.y+zr.h+70,...list.map(p=>p.y+cardH(p)+70))+'px';
-  const sorted=[...list].sort((a,b)=>a.z-b.z);
+  const sorted=grid?gridCards(list):[...list].sort((a,b)=>a.z-b.z);
   canvas.innerHTML=grid&&!query?`<div class="hot-zone hot-zone-flow">${sorted.filter(p=>p.hot).map(cardHTML).join('')}</div>${sorted.filter(p=>!p.hot).map(cardHTML).join('')}`:(showZone?`<div class="hot-zone" style="left:${zr.x}px;top:${zr.y}px;width:${zr.w}px;height:${zr.h}px"><div class="hot-grip" title="Drag to move the zone and its cards"></div><div class="hot-handle" role="separator" aria-orientation="horizontal" aria-label="Resize hot zone height" title="Drag to change the height. Double-click to fit its cards." tabindex="0"></div><div class="hot-handle-x" role="separator" aria-orientation="vertical" aria-label="Resize hot zone width" title="Drag to change the width. Double-click to fit its cards." tabindex="0"></div></div>`:'')+sorted.map(cardHTML).join('');
   const zoneEl=$('.hot-zone:not(.hot-zone-flow)',canvas);if(zoneEl)bindHotZone(zoneEl);
   canvas.querySelectorAll('.project-card').forEach(bindCard);
@@ -472,7 +472,8 @@ function renderCanvas(){
 }
 function cardHTML(p){
  const actions=`<div class="card-actions"><button class="icon-button" data-action="minimize" aria-label="${p.minimized?'Restore':'Minimize'} ${escape(p.title)}" title="${p.minimized?'Restore card':'Minimize card'}">${icon(p.minimized?'expand':'minus')}</button><button class="icon-button" data-action="menu" aria-label="Actions for ${escape(p.title)}" title="Project actions">${icon('more')}</button></div>`;
- return `<article class="project-card ${p.minimized?'minimized':''} ${p.id===selected?'selected':''}" data-id="${escape(p.id)}" style="left:${p.x}px;top:${p.y}px;width:${p.width}px;height:${p.height}px;background:${p.color};z-index:${p.z}" tabindex="0" aria-label="${escape(p.title)}. Enter to open. Arrow keys to move. Shift and arrow keys to resize."><div class="card-head">${icon(p.icon).replace('<svg ','<svg class="project-icon" ')}${p.minimized?`<span class="mini-title">${escape(p.title||'Untitled project')}</span>`:''}${actions}</div>${p.minimized?'':`<div class="card-content"><h2>${escape(p.title||'Untitled project')}</h2><p>${escape(p.subtitle)}</p></div><div class="card-bottom"><span class="tag">${escape(p.folder||'Unfiled')}</span><span class="card-date">${date(p.updated)}</span><button class="card-expand" data-action="expand" aria-label="Open ${escape(p.title)}" title="Open note">${icon('expand')}</button></div><div class="resize-handle" role="button" tabindex="0" aria-label="Resize ${escape(p.title)}. Use Shift and arrow keys on the card." title="Drag to resize"></div>`}</article>`;
+ const moveHint=grid?'Arrow keys to reorder.':'Arrow keys to move. Shift and arrow keys to resize.';
+ return `<article class="project-card ${p.minimized?'minimized':''} ${p.id===selected?'selected':''}" data-id="${escape(p.id)}" style="left:${p.x}px;top:${p.y}px;width:${p.width}px;height:${p.height}px;background:${p.color};z-index:${p.z}" tabindex="0" aria-label="${escape(p.title)}. Enter to open. ${moveHint}"><div class="card-head" title="Drag to ${grid?'reorder':'move'} card">${icon(p.icon).replace('<svg ','<svg class="project-icon" ')}${p.minimized?`<span class="mini-title">${escape(p.title||'Untitled project')}</span>`:''}${actions}</div>${p.minimized?'':`<div class="card-content"><h2>${escape(p.title||'Untitled project')}</h2><p>${escape(p.subtitle)}</p></div><div class="card-bottom"><span class="tag">${escape(p.folder||'Unfiled')}</span><span class="card-date">${date(p.updated)}</span><button class="card-expand" data-action="expand" aria-label="Open ${escape(p.title)}" title="Open note">${icon('expand')}</button></div><div class="resize-handle" role="button" tabindex="0" aria-label="Resize ${escape(p.title)}. Use Shift and arrow keys on the card." title="Drag to resize"></div>`}</article>`;
 }
 function bindCard(el){
  const id=el.dataset.id;
@@ -485,10 +486,71 @@ function bindCard(el){
  el.onkeydown=e=>{
   if(e.target!==el)return;if(e.key==='Enter'){openEditor(id);return;}
   const dirs={ArrowLeft:[-GRID,0],ArrowRight:[GRID,0],ArrowUp:[0,-GRID],ArrowDown:[0,GRID]};
-  if(dirs[e.key]&&!grid){e.preventDefault();const p=project(id),[x,y]=dirs[e.key];if(e.shiftKey){p.width=Math.max(220,p.width+x);p.height=Math.max(160,p.height+y);}else{p.x=Math.max(0,p.x+x);p.y=Math.max(0,p.y+y);}changed();$(`[data-id="${CSS.escape(id)}"]`).focus();}
+  if(!dirs[e.key])return;
+  const p=project(id),[x,y]=dirs[e.key];
+  if(grid){if(!e.shiftKey){e.preventDefault();moveOrder(p,Math.sign(x||y));}return;}
+  e.preventDefault();if(e.shiftKey){p.width=Math.max(220,p.width+x);p.height=Math.max(160,p.height+y);}else{p.x=Math.max(0,p.x+x);p.y=Math.max(0,p.y+y);}changed();$(`[data-id="${CSS.escape(id)}"]`).focus();
  };
- $('.card-head',el).onpointerdown=e=>{if(e.target.closest('button')||grid)return;startGeometry(e,el,'drag');};
+ $('.card-head',el).onpointerdown=e=>{if(e.target.closest('button'))return;if(grid)startGridDrag(e,el);else startGeometry(e,el,'drag');};
  const handle=$('.resize-handle',el);if(handle)handle.onpointerdown=e=>startGeometry(e,el,'resize');
+}
+function startGridDrag(event,card){
+ if(event.button!==0||!event.isPrimary)return;
+ const {currentTarget:handle,target:grip,pointerId,clientX:startX,clientY:startY}=event;
+ const viewport=$('#canvas-viewport'),startScroll=viewport.scrollTop;
+ const scrollLimit=viewport.scrollHeight-viewport.clientHeight;
+ let x=startX,y=startY,dragging=false,destination=null,frame=0;
+ grip.setPointerCapture(pointerId);
+
+ function preview(){
+  card.style.transform=`translate(${x-startX}px,${y-startY+viewport.scrollTop-startScroll}px)`;
+  const hit=document.elementFromPoint(x,y)?.closest('.project-card');
+  const next=hit&&hit!==card&&hit.parentElement===card.parentElement?hit:null;
+  if(next===destination)return;
+  destination?.classList.remove('grid-drop-target');
+  destination=next;
+  destination?.classList.add('grid-drop-target');
+ }
+ function scrollNearEdge(){
+  frame=0;
+  const {left,right,top,bottom}=viewport.getBoundingClientRect(),edge=44;
+  if(x<left||x>right||y<top||y>bottom)return;
+  const speed=y<top+edge?(y-top-edge)/3:y>bottom-edge?(y+edge-bottom)/3:0;
+  const previous=viewport.scrollTop;
+  viewport.scrollTop=Math.max(0,Math.min(scrollLimit,previous+Math.sign(speed)*Math.ceil(Math.abs(speed))));
+  if(viewport.scrollTop===previous)return;
+  preview();
+  frame=requestAnimationFrame(scrollNearEdge);
+ }
+ handle.onpointermove=e=>{
+  if(e.pointerId!==pointerId)return;
+  x=e.clientX;y=e.clientY;
+  if(!dragging){
+   if(Math.hypot(x-startX,y-startY)<6)return;
+   dragging=true;
+   closeMenu();
+   card.classList.add('grid-card-dragging');
+   document.body.classList.add('dragging');
+  }
+  preview();
+  if(!frame)frame=requestAnimationFrame(scrollNearEdge);
+ };
+ function finish(e){
+  if(e.pointerId!==pointerId)return;
+  if(dragging&&e.type==='pointerup'){x=e.clientX;y=e.clientY;preview();}
+  handle.onpointermove=handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=null;
+  if(!dragging)return;
+  cancelAnimationFrame(frame);
+  card.style.transform='';
+  card.classList.remove('grid-card-dragging');
+  document.body.classList.remove('dragging');
+  destination?.classList.remove('grid-drop-target');
+  const suppressClick=e=>e.stopImmediatePropagation();
+  card.addEventListener('click',suppressClick,{capture:true,once:true});
+  setTimeout(()=>card.removeEventListener('click',suppressClick,true),0);
+  if(e.type==='pointerup'&&destination)reorderGridCard(project(card.dataset.id),project(destination.dataset.id));
+ }
+ handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=finish;
 }
 function startGeometry(e,el,kind){
  if(e.button!==0)return;e.preventDefault();closeMenu();const p=project(el.dataset.id);const target=e.currentTarget;
@@ -571,7 +633,24 @@ function cardMenu(id,anchor){
  ['trash','Delete project',()=>deleteProject(id),'danger']];
  menu(anchor,entries);
 }
-function moveOrder(p,dir){const list=[...filtered()].sort((a,b)=>a.z-b.z);const i=list.indexOf(p),other=list[i+dir];if(other){[p.z,other.z]=[other.z,p.z];changed();}}
+function gridCards(list){
+ return [...list].sort((a,b)=>(a.gridOrder??Infinity)-(b.gridOrder??Infinity)||a.z-b.z);
+}
+function moveOrder(p,dir){
+ const list=gridCards(filtered().filter(other=>!!other.hot===!!p.hot));
+ const from=list.indexOf(p),target=list[from+dir];
+ if(from>=0&&target)reorderGridCard(p,target);
+}
+function reorderGridCard(p,target){
+ const ordered=gridCards(state.projects);
+ const from=ordered.indexOf(p),to=ordered.indexOf(target);
+ if(from<0||to<0||from===to||!!p.hot!==!!target.hot)return;
+ ordered.splice(from,1);
+ ordered.splice(to,0,p);
+ ordered.forEach((card,i)=>card.gridOrder=i);
+ changed();
+ editorSource(p.id)?.focus();
+}
 function deleteProject(id){
  const p=project(id);if(!p||p.deletedAt)return;
  p.deletedAt=Date.now();p.updated=p.deletedAt;if(selected===id)closeEditor();lastUndo=id;changed();
@@ -727,13 +806,22 @@ async function insertImages(files){
 function toast(message,action,label='Undo'){
  clearTimeout(toastTimer);const el=$('#toast');el.innerHTML=`<span>${escape(message)}</span>${action?`<button>${escape(label)}</button>`:''}`;el.hidden=false;if(action)$('button',el).onclick=action;toastTimer=setTimeout(()=>el.hidden=true,action?12000:4500);
 }
+function canvasOrder(cards){
+ const rows=[];
+ for(const card of [...cards].sort((a,b)=>a.y-b.y)){
+  const row=rows.at(-1);
+  if(row&&card.y-row[0].y<=2*GRID)row.push(card);
+  else rows.push([card]);
+ }
+ return rows.flatMap(row=>row.sort((a,b)=>a.x-b.x||a.y-b.y));
+}
 function tidy(){
  if(view!=='canvas')return;const available=$('#canvas-viewport').clientWidth/zoom-76;
  const step=CARD_WIDTH+GRID,columns2=Math.max(1,Math.floor((available+20)/step)),z=state.hotZone;z.w=0;z.h=0;
  const layout=(list,left,top)=>{let rowY=top;for(let i=0;i<list.length;i+=columns2){const row=list.slice(i,i+columns2);row.forEach((p,j)=>{p.x=left+j*step;p.y=rowY;p.width=CARD_WIDTH;if(!p.minimized)p.height=CARD_HEIGHT;});rowY+=Math.ceil((Math.max(...row.map(cardH))+GRID)/GRID)*GRID;}return rowY;};
- const sorted=[...filtered()].sort((a,b)=>a.z-b.z);
- layout(sorted.filter(p=>p.hot),z.x+HOT_PAD,z.y+HOT_PAD);const r=zoneRect();
- layout(sorted.filter(p=>!p.hot),40,snap(r.y+r.h)+GRID);
+ const cards=filtered(),order=grid?gridCards:canvasOrder;
+ layout(order(cards.filter(p=>p.hot)),z.x+HOT_PAD,z.y+HOT_PAD);const r=zoneRect();
+ layout(order(cards.filter(p=>!p.hot)),40,snap(r.y+r.h)+GRID);
  changed();toast('A little more breathing room.');
 }
 function setZoom(value){zoom=Math.max(.35,Math.min(1.5,value));$('#zoom-value').textContent=Math.round(zoom*100)+'%';renderCanvas();}

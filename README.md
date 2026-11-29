@@ -11,6 +11,7 @@ Everything runs in your browser. There is no account, no server and no cloud syn
 ## What it does
 
 - **Free canvas.** Drag a card by its header, resize it from the bottom-right corner, minimize it, or switch to a tidy grid layout. Cards snap to a 20px grid.
+- **Grid layout.** Drag a card by its header onto another card in the same section to reorder it. The grid saves its own order.
 - **Hot zone.** The amber box marks the projects you are working on now. Drag cards into it. It grows and shrinks to fit them. Move it with the tab on its top edge. Resize it with the thin handles on its bottom and right edges. In grid layout, use a card's menu: **Add to hot zone**.
 - **Notes.** Headings, bold, italic, lists, checklists, links, images and YouTube embeds.
 - **Drawings.** Use Draw in a note to open Excalidraw. Insert the whole sketch or selected objects. Click the preview to reopen the full sketch. Project backups include both.
@@ -33,7 +34,7 @@ For the full guide, see [`help.html`](help.html) (also reachable in the app from
 | Key | Action |
 | --- | --- |
 | Tab, then Enter | Open the focused card |
-| Arrow keys | Move the focused card one grid step |
+| Arrow keys | Move the focused card one step on the free canvas, or one place in the grid |
 | Shift + arrow keys | Resize the focused card |
 | Cmd/Ctrl K | Search |
 | Esc | Close the editor or a menu |
